@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>PATANYA66ИИ ULTRA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:#eee;font-family:Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;height:100dvh;overflow:hidden}
+.sidebar{width:260px;background:#17181d;padding:14px;display:flex;flex-direction:column;gap:10px;border-right:1px solid #292a30}
+.logo{font-size:23px;font-weight:bold;color:#ad91ff;padding:12px 4px}
+.btn{background:#25262d;border:1px solid #363740;color:white;border-radius:10px;padding:12px;text-align:left}
+.btn:hover{background:#383943}
+.primary{background:#7956df;border:0;color:white}
+.history{overflow:auto;flex:1}
+.history button{width:100%;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.userbox{border-top:1px solid #333;padding-top:12px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:60px;border-bottom:1px solid #292a30;display:flex;align-items:center;justify-content:space-between;padding:0 15px}
+.messages{flex:1;overflow:auto;padding:20px 12px}
+.welcome{text-align:center;margin:12vh auto 35px;max-width:550px}
+.welcome h1{font-size:34px;color:#b49aff}
+.welcome p,.hint,.status{color:#999}
+.message{max-width:850px;margin:15px auto;padding:16px;border-radius:14px;line-height:1.6;overflow-wrap:anywhere}
+.user{background:#292a33}
+.ai{background:#191a20;border:1px solid #30313a}
+.msghead{font-size:12px;color:#aaa;margin-bottom:8px}
+.msgtext{white-space:pre-wrap}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{background:#30313a;color:white;border:0;border-radius:7px;padding:7px}
+.composer{padding:12px 15px 18px;max-width:900px;width:100%;margin:auto}
+.inputwrap{display:flex;gap:7px;background:#22232a;border:1px solid #41424b;border-radius:16px;padding:8px;align-items:center}
+textarea{background:transparent;color:white;border:0;outline:0;resize:none;flex:1;min-height:42px;max-height:150px;padding:10px}
+.send{background:#7956df;color:white;border:0;border-radius:12px;width:45px;height:45px}
+.tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.tools button{background:#25262d;color:#ddd;border:1px solid #383943;border-radius:9px;padding:9px}
+.hint{text-align:center;font-size:11px;margin-top:9px}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:15px;z-index:10}
+.panel{background:#1c1d24;border:1px solid #444;border-radius:16px;padding:20px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
+.panel h2{margin-top:0}
+.panel input,.panel select,.panel textarea{width:100%;padding:12px;background:#111218;color:white;border:1px solid #444;border-radius:9px;margin:7px 0 15px}
+.panel button{margin:4px 0}
+.close{float:right;background:none;color:white;border:0;font-size:23px}
+.mobile{display:none}
+.filepreview{max-width:180px;max-height:140px;border-radius:10px;margin:5px}
+@media(max-width:650px){
+.sidebar{position:fixed;z-index:5;top:0;bottom:0;left:-280px;transition:.2s}
+.sidebar.open{left:0}
+.mobile{display:block}
+.messages{padding:10px 6px}
+.welcome{margin-top:9vh}
+.welcome h1{font-size:27px}
+.message{padding:13px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<div class="logo">✦ PATANYA66ИИ</div>
+<button class="btn primary" onclick="newChat()">＋ Новый чат</button>
+<button class="btn" onclick="openModal('versions')">🧠 Версии ИИ</button>
+<button class="btn" onclick="openModal('settings')">⚙ Настройки</button>
+<button class="btn" onclick="openModal('knowledge')">📚 Мои знания</button>
+<button class="btn" onclick="openModal('account')">👤 Аккаунт</button>
+<button class="btn" onclick="exportChats()">📥 Экспорт чатов</button>
+<div style="color:#888;font-size:12px">ИСТОРИЯ</div>
+<div class="history" id="history"></div>
+<div class="userbox">
+<div id="username">Гость</div>
+<div class="status" id="versionLabel">PATANYA66ИИ PRO</div>
+</div>
+</aside>
+<main class="main">
+<header class="top">
+<div>
+<button class="btn mobile" onclick="toggleMenu()">☰</button>
+<strong>✦ patanya66ии</strong>
+</div>
+<span class="status" id="status">Готова к работе</span>
+</header>
+<section class="messages" id="messages">
+<div class="welcome">
+<h1>Чем могу помочь?</h1>
+<p>Твоя собственная система искусственного интеллекта.</p>
+<p>Общайся, создавай, изучай и экспериментируй.</p>
+</div>
+</section>
+<div class="composer">
+<div id="attachments"></div>
+<div class="inputwrap">
+<textarea id="prompt" placeholder="Напиши сообщение..." rows="1" onkeydown="handleKey(event)"></textarea>
+<button class="send" id="send" onclick="sendMessage()">➤</button>
+</div>
+<div class="tools">
+<button onclick="document.getElementById('files').click()">📎 Файл</button>
+<button onclick="startVoice()">🎤 Голос</button>
+<button onclick="speakLast()">🔊 Озвучить</button>
+<button onclick="openModal('create')">🎨 Создать</button>
+</div>
+<input type="file" id="files" multiple hidden onchange="addFiles(this.files)">
+<div class="hint">PATANYA66ИИ — твой личный ИИ-помощник.</div>
+</div>
+</main>
+</div>
+
+<div class="modal" id="settings"><div class="panel">
+<button class="close" onclick="closeModal('settings')">×</button>
+<h2>⚙ Настройки</h2>
+<label>Адрес API твоего сервера</label>
+<input id="apiUrl" placeholder="https://твой-сайт.pages.dev/api/chat">
+<label>Режим</label>
+<select id="model">
+<option value="mini">PATANYA66ИИ Mini</option>
+<option value="pro">PATANYA66ИИ Pro</option>
+<option value="creative">PATANYA66ИИ Creative</option>
+<option value="code">PATANYA66ИИ Code</option>
+<option value="vision">PATANYA66ИИ Vision</option>
+</select>
+<label>Характер ИИ</label>
+<textarea id="instructions">Ты — patanya66ии, самостоятельный виртуальный помощник с собственным именем, стилем и характером. Отвечай дружелюбно, понятно и преимущественно на русском языке.</textarea>
+<button class="btn primary" style="width:100%" onclick="saveSettings()">Сохранить</button>
+<p class="status">API-ключ хранится на сервере, а не в этом файле.</p>
+</div></div>
+
+<div class="modal" id="versions"><div class="panel">
+<button class="close" onclick="closeModal('versions')">×</button>
+<h2>🧠 Версии patanya66ии</h2>
+<div id="versionButtons"></div>
+</div></div>
+
+<div class="modal" id="knowledge"><div class="panel">
+<button class="close" onclick="closeModal('knowledge')">×</button>
+<h2>📚 Мои знания</h2>
+<p class="status">Добавляй информацию, которую patanya66ии сможет использовать в ответах.</p>
+<textarea id="knowledgeText" placeholder="Добавь факты, правила, инструкции или знания..."></textarea>
+<button class="btn primary" style="width:100%" onclick="saveKnowledge()">Сохранить знания</button>
+<p id="knowledgeStatus" class="status"></p>
+</div></div>
+
+<div class="modal" id="create"><div class="panel">
+<button class="close" onclick="closeModal('create')">×</button>
+<h2>🎨 Творческая студия</h2>
+<button class="btn" style="width:100%" onclick="creative('image')">🖼 Создать фото</button>
+<button class="btn" style="width:100%" onclick="creative('music')">🎵 Создать музыку</button>
+<button class="btn" style="width:100%" onclick="creative('video')">🎬 Создать видео</button>
+<p class="status">Для настоящей генерации подключается соответствующий серверный сервис.</p>
+</div></div>
+
+<div class="modal" id="account"><div class="panel">
+<button class="close" onclick="closeModal('account')">×</button>
+<h2>👤 Аккаунт</h2>
+<div id="accountContent"></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+
+let chats=get("p66_chats",{});
+let currentChat="";
+let busy=false;
+let attached=[];
+let currentVersion=localStorage.getItem("p66_version")||"pro";
+let lastAnswer="";
+
+const versions={
+mini:"Быстрые и короткие ответы.",
+pro:"Универсальный помощник, подробно решающий сложные задачи.",
+creative:"Творческий помощник: истории, идеи, сценарии и концепции.",
+code:"Эксперт по программированию, коду и разработке сайтов.",
+vision:"Помощник по анализу фотографий и визуальных материалов."
+};
+
+function init(){
+renderHistory();
+newChat();
+$("model").value=currentVersion;
+$("versionLabel").textContent="PATANYA66ИИ "+currentVersion.toUpperCase();
+}
+function toggleMenu(){$("sidebar").classList.toggle("open")}
+function openModal(id){
+if(id==="settings"){
+$("apiUrl").value=localStorage.getItem("p66_url")||"/api/chat";
+$("model").value=currentVersion;
+$("instructions").value=localStorage.getItem("p66_instructions")||"Ты — patanya66ии, дружелюбный помощник.";
+}
+if(id==="versions"){
+$("versionButtons").innerHTML="";
+Object.keys(versions).forEach(v=>{
+let b=document.createElement("button");
+b.className="btn";
+b.style.width="100%";
+b.textContent="✦ "+v.toUpperCase()+" — "+versions[v];
+b.onclick=()=>{currentVersion=v;localStorage.setItem("p66_version",v);$("versionLabel").textContent="PATANYA66ИИ "+v.toUpperCase();closeModal(id)};
+$("versionButtons").appendChild(b);
+});
+}
+if(id==="knowledge")$("knowledgeText").value=localStorage.getItem("p66_knowledge")||"";
+if(id==="account")renderAccount();
+$(id).style.display="flex";
+}
+function closeModal(id){$(id).style.display="none"}
+function saveSettings(){
+localStorage.setItem("p66_url",$("apiUrl").value.trim());
+localStorage.setItem("p66_instructions",$("instructions").value);
+currentVersion=$("model").value;
+localStorage.setItem("p66_version",currentVersion);
+$("versionLabel").textContent="PATANYA66ИИ "+currentVersion.toUpperCase();
+closeModal("settings");
+setStatus("Настройки сохранены");
+}
+function saveKnowledge(){
+localStorage.setItem("p66_knowledge",$("knowledgeText").value);
+$("knowledgeStatus").textContent="Знания сохранены на устройстве.";
+}
+function setStatus(s){$("status").textContent=s}
+function newChat(){
+currentChat="chat_"+Date.now();
+chats[currentChat]={title:"Новый чат",messages:[]};
+saveChats();render();renderHistory();
+$("sidebar").classList.remove("open");
+}
+function saveChats(){put("p66_chats",chats)}
+function renderHistory(){
+$("history").innerHTML="";
+Object.keys(chats).reverse().forEach(id=>{
+let b=document.createElement("button");
+b.className="btn";
+b.textContent=chats[id].title||"Новый чат";
+b.onclick=()=>{currentChat=id;render();$("sidebar").classList.remove("open")};
+$("history").appendChild(b);
+});
+}
+function render(){
+$("messages").innerHTML="";
+let list=chats[currentChat]?.messages||[];
+if(!list.length){
+$("messages").innerHTML='<div class="welcome"><h1>Чем могу помочь?</h1><p>Добро пожаловать в patanya66ии!</p><p>Твой личный ИИ-помощник.</p></div>';
+return;
+}
+list.forEach(m=>{
+let box=document.createElement("div");
+box.className="message "+(m.role==="user"?"user":"ai");
+let head=document.createElement("div");
+head.className="msghead";
+head.textContent=m.role==="user"?"Ты":"✦ patanya66ии";
+let content=document.createElement("div");
+content.className="msgtext";
+content.textContent=m.content;
+box.append(head,content);
+if(m.role==="assistant"){
+let actions=document.createElement("div");
+actions.className="actions";
+let copy=document.createElement("button");
+copy.textContent="Копировать";
+copy.onclick=()=>navigator.clipboard?.writeText(m.content);
+actions.append(copy);box.append(actions);
+lastAnswer=m.content;
+}
+$("messages").append(box);
+});
+$("messages").scrollTop=$("messages").scrollHeight;
+}
+function handleKey(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}}
+function addFiles(files){
+for(let f of files){
+if(f.size>20*1024*1024){alert("Файл больше 20 МБ: "+f.name);continue}
+attached.push(f);
+let item=document.createElement("div");
+item.className="status";
+item.textContent="📎 "+f.name+" ("+Math.round(f.size/1024)+" КБ)";
+$("attachments").append(item);
+}
+}
+function startVoice(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){alert("Голосовой ввод не поддерживается этим браузером.");return}
+let r=new SR();r.lang="ru-RU";r.interimResults=false;
+r.onresult=e=>$("prompt").value+=" "+e.results[0][0].transcript;
+r.onerror=()=>setStatus("Ошибка микрофона");
+r.start();setStatus("Слушаю...");
+r.onend=()=>setStatus("Готова к работе");
+}
+function speakLast(){
+if(!lastAnswer)return alert("Сначала получи ответ.");
+if(!("speechSynthesis" in window))return alert("Озвучивание не поддерживается.");
+speechSynthesis.cancel();
+let u=new SpeechSynthesisUtterance(lastAnswer);
+u.lang="ru-RU";speechSynthesis.speak(u);
+}
+function creative(type){
+closeModal("create");
+let labels={image:"Создай изображение: ",music:"Создай музыку: ",video:"Создай видео: "};
+$("prompt").value=labels[type];
+$("prompt").focus();
+}
+async function sendMessage(){
+if(busy)return;
+let text=$("prompt").value.trim();
+if(!text&&!attached.length)return;
+let url=localStorage.getItem("p66_url")||"/api/chat";
+if(!currentChat)newChat();
+let chat=chats[currentChat];
+chat.messages.push({role:"user",content:text+(attached.length?"\nФайлы: "+attached.map(f=>f.name).join(", "):"")});
+if(chat.messages.length===1)chat.title=(text||"Файлы").slice(0,35);
+$("prompt").value="";
+attached=[];
+$("attachments").innerHTML="";
+saveChats();render();renderHistory();
+busy=true;$("send").disabled=true;setStatus("patanya66ии думает...");
+let loading={role:"assistant",content:"Думаю..."};
+chat.messages.push(loading);render();
+try{
+let knowledge=localStorage.getItem("p66_knowledge")||"";
+let instructions=(localStorage.getItem("p66_instructions")||"Ты — patanya66ии.")+"\nТекущий режим: "+currentVersion+". "+versions[currentVersion]+"\nДополнительные знания пользователя:\n"+knowledge;
+let response=await fetch(url,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+message:text,
+messages:chat.messages.slice(0,-1).map(m=>({role:m.role,content:m.content})),
+mode:currentVersion,
+instructions:instructions
+})
+});
+let data=await response.json();
+if(!response.ok)throw new Error(data.error||"Ошибка сервера "+response.status);
+let answer=data.answer||data.output_text||data.reply;
+if(!answer)throw new Error("Сервер не вернул ответ.");
+loading.content=answer;
+setStatus("Готово");
+}catch(e){
+loading.content="Не удалось получить ответ от patanya66ии.\n\n"+e.message+"\n\nПроверь адрес сервера и подключение API.";
+setStatus("Нет подключения");
+}
+busy=false;$("send").disabled=false;
+saveChats();render();renderHistory();
+}
+function renderAccount(){
+$("accountContent").innerHTML='<p>Имя: '+(localStorage.getItem("p66_user")||"Гость")+'</p><p class="status">История и знания хранятся в этом браузере.</p><button class="btn" onclick="logout()">Выйти</button>';
+}
+function logout(){localStorage.removeItem("p66_user");$("username").textContent="Гость";closeModal("account")}
+function exportChats(){
+let blob=new Blob([JSON.stringify(chats,null,2)],{type:"application/json"});
+let url=URL.createObjectURL(blob),a=document.createElement("a");
+a.href=url;a.download="patanya66ии-chats.json";a.click();URL.revokeObjectURL(url);
+}
+init();
+</script>
+</body>
+</html>
